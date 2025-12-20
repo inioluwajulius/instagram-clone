@@ -39,7 +39,7 @@ const InstagramLogin = () => {
                 className="w-full rounded-xl border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-800 text-black dark:text-white transition-colors duration-300"
               />
 
-              <button className="w-full rounded-full bg-blue-600 dark:bg-blue-500 py-3 text-white font-semibold hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors duration-300">
+              <button onClick={() => navigate('/home')} className="w-full rounded-full bg-blue-600 dark:bg-blue-500 py-3 text-white font-semibold hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors duration-300">
                 Log in
               </button>
 
