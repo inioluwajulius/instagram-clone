@@ -1,18 +1,48 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Heart, MessageCircle, Send, Bookmark, MoreHorizontal } from "lucide-react";
 import { motion } from "framer-motion";
+import { supabase } from "../lib/supabase";
+import { useAuth } from "../context/AuthContext";
 
 const Feed = () => {
-  const posts = Array.from({ length: 5 }).map((_, i) => ({
-    id: i + 1,
-    username: `user${i + 1}`,
-    avatar: `https://i.pravatar.cc/150?img=${i + 1}`,
-    image: `https://picsum.photos/seed/${i + 10}/800/800`,
-    caption: "Living my best life in the digital space. ✨ Exploring new frontiers in UI/UX design. What do you think of this aesthetic?",
-    likes: Math.floor(Math.random() * 1000) + 100,
-    comments: Math.floor(Math.random() * 100) + 10,
-    time: `${i + 2}h ago`
-  }));
+  const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchPosts();
+  }, []);
+
+  const fetchPosts = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('posts')
+        .select(`
+          *,
+          profiles:user_id (username, avatar_url)
+        `)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setPosts(data || []);
+    } catch (error) {
+      console.error('Error fetching posts:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return <div className="text-center mt-10 text-gray-500">Loading feed...</div>;
+  }
+
+  if (posts.length === 0) {
+    return (
+      <div className="text-center mt-20 text-gray-400">
+        <h2 className="text-2xl font-bold mb-2 text-white">No posts yet!</h2>
+        <p>Be the first to create a post by clicking the + button.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-8 pb-20 w-full max-w-[470px] mx-auto">
@@ -24,8 +54,59 @@ const Feed = () => {
 };
 
 const PostCard = ({ post }) => {
+  const { user } = useAuth();
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [likesCount, setLikesCount] = useState(0);
+
+  useEffect(() => {
+    checkLikeStatus();
+    fetchLikesCount();
+  }, [post.id, user]);
+
+  const checkLikeStatus = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from('likes')
+      .select('id')
+      .eq('post_id', post.id)
+      .eq('user_id', user.id)
+      .single();
+    if (data) setLiked(true);
+  };
+
+  const fetchLikesCount = async () => {
+    const { count } = await supabase
+      .from('likes')
+      .select('id', { count: 'exact' })
+      .eq('post_id', post.id);
+    setLikesCount(count || 0);
+  };
+
+  const toggleLike = async () => {
+    if (!user) return;
+    
+    if (liked) {
+      setLiked(false);
+      setLikesCount(prev => prev - 1);
+      await supabase.from('likes').delete().eq('post_id', post.id).eq('user_id', user.id);
+    } else {
+      setLiked(true);
+      setLikesCount(prev => prev + 1);
+      await supabase.from('likes').insert({ post_id: post.id, user_id: user.id });
+    }
+  };
+
+  // Format time relative
+  const timeAgo = (dateString) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffInSeconds = Math.floor((now - date) / 1000);
+    if (diffInSeconds < 60) return `${diffInSeconds}s ago`;
+    if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
+    if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
+    return `${Math.floor(diffInSeconds / 86400)}d ago`;
+  };
 
   return (
     <motion.div 
@@ -38,11 +119,11 @@ const PostCard = ({ post }) => {
       <div className="flex items-center justify-between px-4 py-3 border-b border-white/5">
         <div className="flex items-center gap-3 cursor-pointer group">
           <div className="w-10 h-10 rounded-full bg-insta-gradient p-[2px]">
-            <img src={post.avatar} alt="avatar" className="w-full h-full rounded-full border-2 border-background object-cover" />
+            <img src={post.profiles?.avatar_url || 'https://i.pravatar.cc/150?img=99'} alt="avatar" className="w-full h-full rounded-full border-2 border-background object-cover" />
           </div>
           <div>
-            <span className="font-semibold text-14 group-hover:text-primary transition-colors">{post.username}</span>
-            <p className="text-12 text-gray-500">{post.time}</p>
+            <span className="font-semibold text-14 group-hover:text-primary transition-colors">{post.profiles?.username || 'Unknown'}</span>
+            <p className="text-12 text-gray-500">{timeAgo(post.created_at)}</p>
           </div>
         </div>
         <button className="text-gray-400 hover:text-white transition-colors">
@@ -53,9 +134,9 @@ const PostCard = ({ post }) => {
       {/* Post image */}
       <div 
         className="w-full aspect-square bg-surfaceLight relative overflow-hidden group cursor-pointer"
-        onDoubleClick={() => setLiked(true)}
+        onDoubleClick={!liked ? toggleLike : undefined}
       >
-        <img src={post.image} alt="post content" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+        <img src={post.image_url} alt="post content" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
         
         {/* Double tap heart animation overlay (simplified) */}
         {liked && (
@@ -76,7 +157,7 @@ const PostCard = ({ post }) => {
           <div className="flex items-center gap-4">
             <motion.button 
               whileTap={{ scale: 0.8 }}
-              onClick={() => setLiked(!liked)}
+              onClick={toggleLike}
               className={`${liked ? 'text-primary' : 'text-white hover:text-gray-300'} transition-colors`}
             >
               <Heart size={24} className={liked ? "fill-primary" : ""} />
@@ -99,18 +180,18 @@ const PostCard = ({ post }) => {
 
         {/* Likes */}
         <p className="font-semibold text-14">
-          {liked ? post.likes + 1 : post.likes} likes
+          {likesCount} {likesCount === 1 ? 'like' : 'likes'}
         </p>
 
         {/* Caption */}
         <div className="text-14 leading-relaxed">
-          <span className="font-bold mr-2 cursor-pointer hover:underline">{post.username}</span>
+          <span className="font-bold mr-2 cursor-pointer hover:underline">{post.profiles?.username || 'Unknown'}</span>
           <span className="text-gray-300">{post.caption}</span>
         </div>
 
         {/* Comments link */}
         <button className="text-14 text-gray-500 text-left hover:text-gray-400 transition-colors">
-          View all {post.comments} comments
+          View all comments
         </button>
 
         {/* Add comment input */}

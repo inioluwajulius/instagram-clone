@@ -1,29 +1,73 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Settings, Grid, Bookmark, PlaySquare, ChevronDown } from 'lucide-react';
 import Sidebar from './Sidebar';
 import BottomNav from './BottomNav';
 import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
+import { supabase } from '../lib/supabase';
 
 const Profile = () => {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('POSTS');
-
-  const profileData = {
-    username: user?.user_metadata?.username || 'inioluwa.dev',
-    fullName: user?.user_metadata?.full_name || 'Inioluwa',
-    bio: 'Software Engineer & UI/UX Enthusiast. Building premium applications with React & Supabase 🚀',
-    link: 'inioluwa.com',
-    postsCount: 42,
-    followers: '10.5K',
-    following: 450,
+  const [userPosts, setUserPosts] = useState([]);
+  const [profileData, setProfileData] = useState({
+    username: user?.user_metadata?.username || 'user',
+    fullName: user?.user_metadata?.full_name || 'User',
+    bio: '',
+    link: '',
+    postsCount: 0,
+    followers: 0,
+    following: 0,
     avatar: 'https://i.pravatar.cc/150?img=99',
+  });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (user) {
+      fetchProfileData();
+      fetchUserPosts();
+    }
+  }, [user]);
+
+  const fetchProfileData = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .single();
+      
+      if (data) {
+        setProfileData(prev => ({
+          ...prev,
+          username: data.username || prev.username,
+          fullName: data.full_name || prev.fullName,
+          bio: data.bio || prev.bio,
+          avatar: data.avatar_url || prev.avatar
+        }));
+      }
+    } catch (error) {
+      console.error('Error fetching profile:', error);
+    }
   };
 
-  const dummyPosts = Array.from({ length: 12 }).map((_, i) => ({
-    id: i,
-    image: `https://picsum.photos/seed/${i + 100}/500/500`,
-  }));
+  const fetchUserPosts = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('posts')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+        
+      if (error) throw error;
+      setUserPosts(data || []);
+      setProfileData(prev => ({ ...prev, postsCount: data?.length || 0 }));
+    } catch (error) {
+      console.error('Error fetching user posts:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="flex min-h-screen bg-background text-white overflow-hidden font-sans relative">
@@ -118,15 +162,21 @@ const Profile = () => {
 
           {/* Posts Grid */}
           <div className="grid grid-cols-3 gap-1 md:gap-4 mt-2">
-            {dummyPosts.map((post) => (
-              <motion.div 
-                key={post.id}
-                whileHover={{ opacity: 0.8 }}
-                className="aspect-square bg-white/5 cursor-pointer overflow-hidden rounded-sm md:rounded-xl relative group"
-              >
-                <img src={post.image} alt="post" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-              </motion.div>
-            ))}
+            {loading ? (
+               <div className="col-span-3 text-center text-gray-500 py-10">Loading posts...</div>
+            ) : userPosts.length === 0 ? (
+               <div className="col-span-3 text-center text-gray-400 py-20">No posts yet.</div>
+            ) : (
+              userPosts.map((post) => (
+                <motion.div 
+                  key={post.id}
+                  whileHover={{ opacity: 0.8 }}
+                  className="aspect-square bg-white/5 cursor-pointer overflow-hidden rounded-sm md:rounded-xl relative group"
+                >
+                  <img src={post.image_url} alt="post" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                </motion.div>
+              ))
+            )}
           </div>
 
         </div>

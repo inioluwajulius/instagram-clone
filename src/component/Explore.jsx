@@ -1,17 +1,39 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search } from 'lucide-react';
 import Sidebar from './Sidebar';
 import BottomNav from './BottomNav';
 import { motion } from 'framer-motion';
+import { supabase } from '../lib/supabase';
 
 const Explore = () => {
-  // Generate a masonry-style grid of posts
-  const explorePosts = Array.from({ length: 15 }).map((_, i) => ({
-    id: i,
-    image: `https://picsum.photos/seed/${i + 50}/800/${i % 3 === 0 ? '1000' : '800'}`,
-    likes: Math.floor(Math.random() * 5000),
-    comments: Math.floor(Math.random() * 300),
-  }));
+  const [explorePosts, setExplorePosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchExplorePosts();
+  }, []);
+
+  const fetchExplorePosts = async () => {
+    try {
+      // Fetch random posts (using a simple order by created_at for now as random ordering in Supabase requires a custom SQL function)
+      const { data, error } = await supabase
+        .from('posts')
+        .select(`
+          *,
+          likes (count),
+          comments (count)
+        `)
+        .order('created_at', { ascending: false })
+        .limit(30);
+
+      if (error) throw error;
+      setExplorePosts(data || []);
+    } catch (error) {
+      console.error('Error fetching explore posts:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="flex min-h-screen bg-background text-white overflow-hidden font-sans relative">
@@ -34,28 +56,34 @@ const Explore = () => {
           </div>
 
           {/* Masonry Grid */}
-          <div className="columns-2 md:columns-3 gap-4 space-y-4">
-            {explorePosts.map((post) => (
-              <motion.div 
-                key={post.id}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                whileHover={{ scale: 1.02 }}
-                transition={{ duration: 0.3 }}
-                className="relative group cursor-pointer overflow-hidden rounded-2xl break-inside-avoid shadow-glass border border-white/10"
-              >
-                <img src={post.image} alt="explore content" className="w-full h-auto object-cover" />
-                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-6">
-                  <div className="flex items-center gap-2 font-bold">
-                    <span>❤️</span> {post.likes}
+          {loading ? (
+            <div className="text-center mt-10 text-gray-500">Loading explore...</div>
+          ) : explorePosts.length === 0 ? (
+            <div className="text-center mt-20 text-gray-400">No posts to explore yet.</div>
+          ) : (
+            <div className="columns-2 md:columns-3 gap-4 space-y-4">
+              {explorePosts.map((post) => (
+                <motion.div 
+                  key={post.id}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  whileHover={{ scale: 1.02 }}
+                  transition={{ duration: 0.3 }}
+                  className="relative group cursor-pointer overflow-hidden rounded-2xl break-inside-avoid shadow-glass border border-white/10"
+                >
+                  <img src={post.image_url} alt="explore content" className="w-full h-auto object-cover" />
+                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-6">
+                    <div className="flex items-center gap-2 font-bold">
+                      <span>❤️</span> {post.likes?.[0]?.count || 0}
+                    </div>
+                    <div className="flex items-center gap-2 font-bold">
+                      <span>💬</span> {post.comments?.[0]?.count || 0}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 font-bold">
-                    <span>💬</span> {post.comments}
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
+                </motion.div>
+              ))}
+            </div>
+          )}
 
         </div>
       </main>

@@ -21,27 +21,38 @@ const CreatePostModal = ({ isOpen, onClose }) => {
     setLoading(true);
 
     try {
-      // In a real scenario, you'd upload the file to Supabase Storage here.
-      // const fileExt = file.name.split('.').pop();
-      // const fileName = `${Math.random()}.${fileExt}`;
-      // const filePath = `${user.id}/${fileName}`;
-      // await supabase.storage.from('post-media').upload(filePath, file);
+      // 1. Upload to Supabase Storage
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+      const filePath = `${user.id}/${fileName}`;
       
-      // Then insert into the posts table
-      // await supabase.from('posts').insert({
-      //   user_id: user.id,
-      //   image_url: `dummy_url`,
-      //   caption: caption
-      // });
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from('post-media')
+        .upload(filePath, file);
 
-      // Simulating a network request for now
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      if (uploadError) throw uploadError;
+
+      // 2. Get Public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('post-media')
+        .getPublicUrl(filePath);
+
+      // 3. Insert into Posts Table
+      const { error: insertError } = await supabase.from('posts').insert({
+        user_id: user.id,
+        image_url: publicUrl,
+        caption: caption
+      });
+
+      if (insertError) throw insertError;
       
       setFile(null);
       setCaption('');
       onClose();
+      // Optional: you could trigger a refetch here or use a global state to update the feed
     } catch (error) {
       console.error('Error sharing post:', error);
+      alert('Error uploading post. Did you create the public post-media bucket?');
     } finally {
       setLoading(false);
     }
