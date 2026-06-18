@@ -1,15 +1,23 @@
 import React from "react";
+import { Heart, MessageCircle } from "lucide-react";
+import { motion } from "framer-motion";
 
 const HomeTopBar = () => {
   return (
-    <div className="max-w-md mx-auto h-14 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between px-4 sticky top-0 z-50 max-w-md mx-auto transition-colors duration-300">
+    <div className="md:hidden w-full h-16 glassmorphism border-b border-white/10 flex items-center justify-between px-6 sticky top-0 z-50 transition-colors duration-300">
       {/* Instagram wordmark */}
-      <span className="text-xl font-bold tracking-tight text-black dark:text-white">Instagram</span>
+      <h1 className="text-2xl font-bold italic tracking-tighter bg-clip-text text-transparent bg-insta-gradient">
+        Instagram
+      </h1>
 
       {/* Action icons */}
-      <div className="flex items-center gap-4 text-xl text-black dark:text-white">
-        <button aria-label="Likes">♡</button>
-        <button aria-label="Messages">✉</button>
+      <div className="flex items-center gap-5 text-white">
+        <motion.button whileTap={{ scale: 0.8 }} aria-label="Likes">
+          <Heart size={24} />
+        </motion.button>
+        <motion.button whileTap={{ scale: 0.8 }} aria-label="Messages">
+          <MessageCircle size={24} />
+        </motion.button>
       </div>
     </div>
   );

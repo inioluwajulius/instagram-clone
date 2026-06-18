@@ -1,52 +1,43 @@
 import React from "react";
+import { motion } from "framer-motion";
 
 const StoriesRow = () => {
-  // const stories = Array.from({ length: 10 }).map((_, i) => ({
-  //   id: i + 1,
-  //   username: `user${i + 1}`,
-  // }));
-  const stories = Array.from({ length: 10 }, (_, i) => ({
+  const stories = Array.from({ length: 15 }, (_, i) => ({
     id: i + 1,
     username: `user${i + 1}`,
-    avatar: `https://placekitten.com/50/50?image=${i + 1}`,
+    avatar: `https://i.pravatar.cc/150?img=${i + 1}`,
+    isUser: i === 0,
   }));
+
   return (
-    <>
-      {/* <div className="border-b bg-white">
-        <div className="flex gap-4 px-4 py-3 overflow-x-auto max-w-md mx-auto scrollbar-hide">
-          {stories.map((story) => (
-            <div
-              key={story.id}
-              className="flex flex-col items-center gap-1 shrink-0"
-            >
-              <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-pink-500 via-red-500 to-yellow-400 p-[2px]">
-                <div className="w-full h-full rounded-full bg-gray-200" />
-              </div>
-              <span className="text-xs text-gray-700 max-w-[4rem] truncate">
-                {story.username}
-              </span>
+    <div className="flex gap-4 overflow-x-auto hide-scrollbar pb-4 pt-2">
+      {stories.map((story) => (
+        <motion.div
+          key={story.id}
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          className="flex flex-col items-center min-w-[70px] cursor-pointer group"
+        >
+          <div className={`relative rounded-full p-[3px] ${story.isUser ? 'bg-white/20' : 'bg-insta-gradient'}`}>
+            <div className="bg-background rounded-full p-[2px]">
+              <img
+                className="w-16 h-16 rounded-full object-cover border border-white/10"
+                src={story.avatar}
+                alt={story.username}
+              />
             </div>
-          ))}
-        </div>
-      </div> */}
-      <div className="flex gap-3 overflow-x-auto p-4 border-b border-gray-200 dark:border-gray-700">
-        {stories.map((story) => (
-          <div
-            key={story.id}
-            className="flex flex-col items-center min-w-[60px]"
-          >
-            <img
-              className="w-14 h-14 rounded-full border-2 border-pink-500 object-cover"
-              src={story.avatar}
-              alt={story.username}
-            />
-            <span className="text-xs truncate mt-1 text-center">
-              {story.username}
-            </span>
+            {story.isUser && (
+              <div className="absolute bottom-0 right-0 bg-primary text-white w-6 h-6 rounded-full flex items-center justify-center border-2 border-background text-lg font-bold">
+                +
+              </div>
+            )}
           </div>
-        ))}
-      </div>
-    </>
+          <span className="text-12 truncate mt-2 text-center text-gray-300 group-hover:text-white transition-colors">
+            {story.isUser ? 'Your Story' : story.username}
+          </span>
+        </motion.div>
+      ))}
+    </div>
   );
 };
 

@@ -3,26 +3,39 @@ import HomeTopBar from "./HomeTopBar";
 import StoriesRow from "./StoriesRow";
 import Feed from "./Feed";
 import Suggestions from "./Suggestions";
-import BottomNav2 from "./BottomNav2";
+import BottomNav from "./BottomNav";
+import Sidebar from "./Sidebar";
 
 const Home = () => {
   return (
-    <>
-      <div className="min-h-screen bg-white dark:bg-gray-900 transition-colors duration-300">
-        <HomeTopBar />
-        <div className="flex-1 overflow-y-auto py-2">
-        <StoriesRow />
-        <Suggestions />
-        <Feed />
-        </div>
+    <div className="flex min-h-screen bg-background text-white overflow-hidden font-sans relative">
+      {/* Background glow effects */}
+      <div className="fixed top-[-20%] right-[-10%] w-[600px] h-[600px] bg-primary/10 rounded-full blur-[120px] pointer-events-none animate-pulse-glow" />
+      <div className="fixed bottom-[-20%] left-[20%] w-[500px] h-[500px] bg-accent/10 rounded-full blur-[100px] pointer-events-none animate-pulse-glow" style={{ animationDelay: '2s' }} />
 
-        {/* Placeholder body (feed comes next) */}
-        <div className="flex items-center justify-center h-[calc(100vh-3.5rem)] text-gray-400 dark:text-gray-500 transition-colors duration-300">
-          Feed coming next…
+      <Sidebar />
+
+      <main className="flex-1 flex flex-col relative h-screen overflow-y-auto custom-scrollbar md:px-10 pb-24 md:pb-0">
+        <HomeTopBar />
+        
+        <div className="flex-1 max-w-[850px] mx-auto w-full flex gap-10 pt-6">
+          {/* Main Feed Column */}
+          <div className="flex-1 w-full max-w-[630px]">
+            <StoriesRow />
+            <div className="mt-8">
+              <Feed />
+            </div>
+          </div>
+
+          {/* Right Sidebar Suggestions */}
+          <div className="hidden lg:block w-[320px]">
+            <Suggestions />
+          </div>
         </div>
-      </div>
-      <BottomNav2/>
-    </>
+      </main>
+
+      <BottomNav />
+    </div>
   );
 };
 
