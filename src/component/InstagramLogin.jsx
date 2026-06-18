@@ -2,12 +2,35 @@ import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Eye, EyeOff } from 'lucide-react'
+import { supabase } from '../lib/supabase'
 
 const InstagramLogin = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+
+  const handleLogin = async () => {
+    try {
+      setLoading(true);
+      setError('');
+      // Sign in using email for Supabase auth
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email: username,
+        password: password,
+      });
+
+      if (signInError) throw signInError;
+      
+      navigate('/home');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-background relative overflow-hidden">
@@ -55,13 +78,18 @@ const InstagramLogin = () => {
               </button>
             </div>
 
+            {error && (
+              <div className="text-red-500 text-12 text-center mt-2">{error}</div>
+            )}
+
             <motion.button 
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              onClick={() => navigate('/home')} 
-              className="w-full rounded-xl bg-primary py-3.5 text-white font-bold hover:bg-opacity-90 transition-all shadow-neon mt-2"
+              onClick={handleLogin}
+              disabled={loading}
+              className="w-full rounded-xl bg-primary py-3.5 text-white font-bold hover:bg-opacity-90 transition-all shadow-neon mt-2 disabled:opacity-50"
             >
-              Log In
+              {loading ? 'Logging in...' : 'Log In'}
             </motion.button>
 
             <div className="flex items-center justify-between my-6">
